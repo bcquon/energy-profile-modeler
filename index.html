@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Energy Profile Modeler</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #111827;
+      --accent: #2563eb;
+      --good: #15803d;
+      --bad: #b91c1c;
+      --warn: #b45309;
+      --border: #d1d5db;
+      --forward: #15803d;
+      --reverse: #7c3aed;
+      --forward-ea: #c2410c;
+      --reverse-ea: #7c2d12;
+      --delta-h: #dc2626;
+      --complex: #eab308;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      padding: 18px 24px;
+      background: #111827;
+      color: white;
+    }
+
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 24px;
+    }
+
+    header p {
+      margin: 0;
+      color: #d1d5db;
+      font-size: 14px;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 18px;
+      padding: 18px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .control-group {
+      border-top: 1px solid #e5e7eb;
+      padding-top: 12px;
+    }
+
+    .control-group:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    label {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .value-pill {
+      background: #eef2ff;
+      color: #1e3a8a;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-weight: 700;
+      background: var(--accent);
+      color: white;
+    }
+
+    button.secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    button.good {
+      background: var(--good);
+    }
+
+    button:hover {
+      filter: brightness(0.96);
+    }
+
+    .mode-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mode-toggle button {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .mode-toggle button.active {
+      background: var(--accent);
+      color: white;
+    }
+
+    .graph-wrap {
+      min-height: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 520px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: white;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .summary-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 10px;
+      background: #f9fafb;
+      font-size: 14px;
+    }
+
+    .summary-card strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .quiz-item {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 10px;
+      background: #f9fafb;
+    }
+
+    .quiz-item label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .quiz-item input, .quiz-item select {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      background: white;
+    }
+
+    .feedback {
+      margin-top: 6px;
+      min-height: 20px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .correct { color: var(--good); }
+    .incorrect { color: var(--bad); }
+
+    .teacher-note {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .side-key {
+      border-top: 1px solid #e5e7eb;
+      padding-top: 12px;
+    }
+
+    .side-key h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .key-item {
+      display: grid;
+      grid-template-columns: 16px 1fr;
+      gap: 8px;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      margin: 7px 0;
+      line-height: 1.25;
+    }
+
+    .key-swatch {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .key-checkbox-item {
+      display: grid;
+      grid-template-columns: 16px 1fr 18px;
+      gap: 8px;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      margin: 7px 0;
+      line-height: 1.25;
+    }
+
+    .key-checkbox-item input {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 950px) {
+      main { grid-template-columns: 1fr; }
+      .summary-grid, .quiz-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Energy Profile Modeler</h1>
+    <p>Adjust the energy profile, study the labels, or quiz yourself on reaction energetics.</p>
+  </header>
+
+  <main>
+    <section class="panel controls">
+      <div class="control-group">
+        <div class="mode-toggle">
+          <button id="studyModeBtn" class="active">Study mode</button>
+          <button id="quizModeBtn">Quiz mode</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="row">
+          <label for="reactantsSlider">Forward reactants PE</label>
+          <span class="value-pill"><span id="reactantsValue">40</span> kJ mol⁻¹</span>
+        </div>
+        <input id="reactantsSlider" type="range" min="0" max="180" step="20" value="40" />
+      </div>
+
+      <div class="control-group">
+        <div class="row">
+          <label for="productsSlider">Forward products PE</label>
+          <span class="value-pill"><span id="productsValue">100</span> kJ mol⁻¹</span>
+        </div>
+        <input id="productsSlider" type="range" min="0" max="180" step="20" value="100" />
+      </div>
+
+      <div class="control-group">
+        <div class="row">
+          <label for="activationSlider">Forward activation energy</label>
+          <span class="value-pill"><span id="activationValue">80</span> kJ mol⁻¹</span>
+        </div>
+        <input id="activationSlider" type="range" min="20" max="180" step="20" value="80" />
+        <p class="teacher-note">Activated complex energy = forward reactants PE + forward activation energy.</p>
+      </div>
+
+      <div class="control-group button-row">
+        <button id="randomizeBtn">Randomize</button>
+        <button id="resetBtn" class="secondary">Reset</button>
+      </div>
+
+      <div class="control-group">
+        <button id="exportBtn" class="good" style="width:100%;">Export PNG</button>
+        <p class="teacher-note">In quiz mode, students should check their answers first, then export the PNG for submission.</p>
+      </div>
+
+      <div id="studyKey" class="side-key">
+        <h3>Study mode key</h3>
+        <label class="key-checkbox-item"><span class="key-swatch" style="background:#15803d"></span><span>Forward reaction labels</span><input id="showForwardLabels" type="checkbox"></label>
+        <label class="key-checkbox-item"><span class="key-swatch" style="background:#7c3aed"></span><span>Reverse reaction labels</span><input id="showReverseLabels" type="checkbox"></label>
+        <div class="key-item"><span class="key-swatch" style="background:#c2410c"></span><span>Forward Ea = <span id="keyForwardEa">80</span> kJ mol⁻¹</span></div>
+        <div class="key-item"><span class="key-swatch" style="background:#7c2d12"></span><span>Reverse Ea = <span id="keyReverseEa">20</span> kJ mol⁻¹</span></div>
+        <div class="key-item"><span class="key-swatch" style="background:#dc2626"></span><span>ΔH = <span id="keyDeltaH">+60</span> kJ mol⁻¹</span></div>
+        <div class="key-item"><span class="key-swatch" style="background:#eab308"></span><span>Activated complex = <span id="keyComplex">120</span> kJ mol⁻¹</span></div>
+      </div>
+    </section>
+
+    <section class="panel graph-wrap" id="captureArea">
+      <canvas id="profileCanvas" width="1000" height="520"></canvas>
+
+      <section id="studyPanel">
+        <div class="summary-grid">
+          <div class="summary-card"><strong>Forward reactants PE</strong><span id="sumReactants">40 kJ mol⁻¹</span></div>
+          <div class="summary-card"><strong>Forward products PE</strong><span id="sumProducts">100 kJ mol⁻¹</span></div>
+          <div class="summary-card"><strong>Activated complex PE</strong><span id="sumComplex">120 kJ mol⁻¹</span></div>
+          <div class="summary-card"><strong>Forward activation energy</strong><span id="sumForwardEa">80 kJ mol⁻¹</span></div>
+          <div class="summary-card"><strong>Reverse activation energy</strong><span id="sumReverseEa">20 kJ mol⁻¹</span></div>
+          <div class="summary-card"><strong>Enthalpy change, ΔH</strong><span id="sumDeltaH">+60 kJ mol⁻¹; endothermic</span></div>
+        </div>
+      </section>
+
+      <section id="quizPanel" class="hidden">
+        <div class="quiz-grid">
+          <div class="quiz-item">
+            <label for="qReactants">What is the potential energy of the reactants of the forward reaction?</label>
+            <input id="qReactants" type="number" step="20" placeholder="kJ mol⁻¹" />
+            <div id="fbReactants" class="feedback"></div>
+          </div>
+
+          <div class="quiz-item">
+            <label for="qProducts">What is the potential energy of the products of the forward reaction?</label>
+            <input id="qProducts" type="number" step="20" placeholder="kJ mol⁻¹" />
+            <div id="fbProducts" class="feedback"></div>
+          </div>
+
+          <div class="quiz-item">
+            <label for="qReverseReactants">What is the potential energy of the reactants of the reverse reaction?</label>
+            <input id="qReverseReactants" type="number" step="20" placeholder="kJ mol⁻¹" />
+            <div id="fbReverseReactants" class="feedback"></div>
+          </div>
+
+          <div class="quiz-item">
+            <label for="qReverseProducts">What is the potential energy of the products of the reverse reaction?</label>
+            <input id="qReverseProducts" type="number" step="20" placeholder="kJ mol⁻¹" />
+            <div id="fbReverseProducts" class="feedback"></div>
+          </div>
+
+          <div class="quiz-item">
+            <label for="qForwardEa">What is the activation energy of the forward reaction?</label>
+            <input id="qForwardEa" type="number" step="20" placeholder="kJ mol⁻¹" />
+            <div id="fbForwardEa" class="feedback"></div>
+          </div>
+
+          <div class="quiz-item">
+            <label for="qReverseEa">What is the activation energy of the reverse reaction?</label>
+            <input id="qReverseEa" type="number" step="20" placeholder="kJ mol⁻¹" />
+            <div id="fbReverseEa" class="feedback"></div>
+          </div>
+
+          <div class="quiz-item">
+            <label for="qDeltaH">What is the enthalpy change, ΔH, for the forward reaction?</label>
+            <input id="qDeltaH" type="number" step="20" placeholder="include + or − if needed" />
+            <div id="fbDeltaH" class="feedback"></div>
+          </div>
+
+          <div class="quiz-item">
+            <label for="qType">Is the forward reaction endothermic or exothermic?</label>
+            <select id="qType">
+              <option value="">Choose one</option>
+              <option value="endothermic">Endothermic</option>
+              <option value="exothermic">Exothermic</option>
+            </select>
+            <div id="fbType" class="feedback"></div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="checkBtn">Check answers</button>
+          <button id="clearBtn" class="secondary">Clear answers</button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('profileCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const reactantsSlider = document.getElementById('reactantsSlider');
+    const productsSlider = document.getElementById('productsSlider');
+    const activationSlider = document.getElementById('activationSlider');
+
+    const studyModeBtn = document.getElementById('studyModeBtn');
+    const quizModeBtn = document.getElementById('quizModeBtn');
+    const randomizeBtn = document.getElementById('randomizeBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const checkBtn = document.getElementById('checkBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    const studyPanel = document.getElementById('studyPanel');
+    const quizPanel = document.getElementById('quizPanel');
+    const showForwardLabels = document.getElementById('showForwardLabels');
+    const showReverseLabels = document.getElementById('showReverseLabels');
+
+    let mode = 'study';
+    let hasChecked = false;
+
+    const COLORS = {
+      forward: '#15803d',
+      reverse: '#7c3aed',
+      forwardEa: '#c2410c',
+      reverseEa: '#7c2d12',
+      deltaH: '#dc2626',
+      complex: '#eab308'
+    };
+
+    function getState() {
+      const reactants = Number(reactantsSlider.value);
+      const products = Number(productsSlider.value);
+      const forwardEa = Number(activationSlider.value);
+      const complex = reactants + forwardEa;
+      const reverseEa = complex - products;
+      const deltaH = products - reactants;
+      const type = deltaH > 0 ? 'endothermic' : deltaH < 0 ? 'exothermic' : 'neither';
+      return { reactants, products, forwardEa, complex, reverseEa, deltaH, type };
+    }
+
+    function roundTo20(value) {
+      return Math.ceil(value / 20) * 20;
+    }
+
+    function clampActivationIfNeeded() {
+      const reactants = Number(reactantsSlider.value);
+      const products = Number(productsSlider.value);
+      const minEa = Math.max(20, products - reactants + 20);
+      const roundedMin = roundTo20(minEa);
+      activationSlider.min = roundedMin;
+      if (Number(activationSlider.value) < roundedMin) {
+        activationSlider.value = roundedMin;
+      }
+    }
+
+    function yScale(value) {
+      const topMargin = 45;
+      const bottomMargin = 95;
+      const maxEnergy = 380;
+      return canvas.height - bottomMargin - (value / maxEnergy) * (canvas.height - topMargin - bottomMargin);
+    }
+
+    function xScale(frac) {
+      const leftMargin = 90;
+      const rightMargin = 55;
+      return leftMargin + frac * (canvas.width - leftMargin - rightMargin);
+    }
+
+    function drawArrow(x1, y1, x2, y2, color = '#111827', width = 2, headLength = 10) {
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLength * Math.cos(angle - Math.PI / 6), y2 - headLength * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLength * Math.cos(angle + Math.PI / 6), y2 - headLength * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawDoubleArrow(x, y1, y2, valueText, color = '#b45309') {
+      drawArrow(x, y1, x, y2, color, 2);
+      drawArrow(x, y2, x, y1, color, 2);
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.font = 'bold 14px Arial';
+      ctx.textAlign = 'left';
+      ctx.fillText(valueText, x + 10, (y1 + y2) / 2 + 5);
+      ctx.restore();
+    }
+
+    function drawLabelBox(text, x, y, color = '#111827') {
+      ctx.save();
+      ctx.font = 'bold 13px Arial';
+      const padding = 7;
+      const metrics = ctx.measureText(text);
+      const w = metrics.width + padding * 2;
+      const h = 25;
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(x - w/2, y - h/2, w, h, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y + 1);
+      ctx.restore();
+    }
+
+    function drawLegendItem(x, y, color, text) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y - 10, 16, 16);
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 13px Arial';
+      ctx.textAlign = 'left';
+      ctx.fillText(text, x + 23, y + 3);
+      ctx.restore();
+    }
+
+    function drawReactionDirectionKey(left, bottom) {
+      const y1 = bottom + 42;
+      const y2 = bottom + 65;
+      drawArrow(left + 145, y1, left + 455, y1, COLORS.forward, 2);
+      drawArrow(left + 455, y2, left + 145, y2, COLORS.reverse, 2);
+
+      ctx.save();
+      ctx.font = 'bold 14px Arial';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = COLORS.forward;
+      ctx.fillText('Forward reaction', left + 470, y1 + 4);
+      ctx.fillStyle = COLORS.reverse;
+      ctx.fillText('Reverse reaction', left + 470, y2 + 4);
+      ctx.restore();
+    }
+
+    function drawTextLabel(text, x, y, color) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.font = 'bold 15px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
+    function drawDirectionLabels(xR1, xR2, xP1, xP2, yR, yP) {
+      const leftMid = (xR1 + xR2) / 2;
+      const rightMid = (xP1 + xP2) / 2;
+
+      if (showForwardLabels.checked) {
+        drawTextLabel('Reactants', leftMid, yR - 16, COLORS.forward);
+        drawTextLabel('Products', rightMid, yP - 16, COLORS.forward);
+      }
+
+      if (showReverseLabels.checked) {
+        drawTextLabel('Products', leftMid, yR + 18, COLORS.reverse);
+        drawTextLabel('Reactants', rightMid, yP + 18, COLORS.reverse);
+      }
+    }
+
+    function drawGraph() {
+      clampActivationIfNeeded();
+      const s = getState();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const left = xScale(0);
+      const right = xScale(1);
+      const bottom = yScale(0);
+      const top = yScale(380);
+
+      // Axes
+      ctx.save();
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(left, top);
+      ctx.lineTo(left, bottom);
+      ctx.lineTo(right, bottom);
+      ctx.stroke();
+
+      // Axis labels
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 17px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('Reaction coordinate', (left + right) / 2, bottom + 26);
+
+      ctx.save();
+      ctx.translate(24, (top + bottom) / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Potential energy / kJ mol⁻¹', 0, 0);
+      ctx.restore();
+
+      // Y-axis ticks and gridlines every 20
+      ctx.font = '13px Arial';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#374151';
+      ctx.lineWidth = 1;
+      for (let v = 0; v <= 380; v += 20) {
+        const y = yScale(v);
+        ctx.beginPath();
+        ctx.moveTo(left - 5, y);
+        ctx.lineTo(left, y);
+        ctx.strokeStyle = '#111827';
+        ctx.stroke();
+        ctx.fillText(v, left - 10, y + 4);
+        ctx.beginPath();
+        ctx.moveTo(left, y);
+        ctx.lineTo(right, y);
+        ctx.strokeStyle = v % 40 === 0 ? '#e8edf5' : '#f3f6fa';
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      const xR1 = xScale(0.08);
+      const xR2 = xScale(0.26);
+      const xPeak = xScale(0.50);
+      const xP1 = xScale(0.74);
+      const xP2 = xScale(0.92);
+      const yR = yScale(s.reactants);
+      const yP = yScale(s.products);
+      const yC = yScale(s.complex);
+
+      // Horizontal energy levels
+      ctx.save();
+      ctx.strokeStyle = '#6b7280';
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(left, yR); ctx.lineTo(xR2, yR); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(left, yP); ctx.lineTo(xP2, yP); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(left, yC); ctx.lineTo(xPeak, yC); ctx.stroke();
+      ctx.restore();
+
+      // Energy curve
+      ctx.save();
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(xR1, yR);
+      ctx.lineTo(xR2, yR);
+      ctx.bezierCurveTo(xScale(0.35), yR, xScale(0.38), yC, xPeak, yC);
+      ctx.bezierCurveTo(xScale(0.62), yC, xScale(0.65), yP, xP1, yP);
+      ctx.lineTo(xP2, yP);
+      ctx.stroke();
+      ctx.restore();
+
+      if (mode === 'study') {
+        // Optional direction labels controlled by the checkboxes in the key
+        drawDirectionLabels(xR1, xR2, xP1, xP2, yR, yP);
+
+        // Numerical values beside important levels
+        ctx.save();
+        ctx.fillStyle = '#111827';
+        ctx.font = '14px Arial';
+        ctx.textAlign = 'left';
+        ctx.fillText(`${s.reactants} kJ mol⁻¹`, xR2 + 8, yR + 5);
+        ctx.fillText(`${s.products} kJ mol⁻¹`, xP2 + 8, yP + 5);
+        ctx.fillText(`${s.complex} kJ mol⁻¹`, xPeak + 8, yC + 5);
+        ctx.restore();
+
+        // Colored measurement arrows without repeated names on the graph
+        drawDoubleArrow(xScale(0.36), yR, yC, `${s.forwardEa}`, COLORS.forwardEa);
+        drawDoubleArrow(xScale(0.64), yP, yC, `${s.reverseEa}`, COLORS.reverseEa);
+        drawDoubleArrow(xScale(0.94), yR, yP, `${s.deltaH > 0 ? '+' : ''}${s.deltaH}`, COLORS.deltaH);
+
+        // Activated complex: full potential energy from 0 to the peak
+        drawDoubleArrow(xScale(0.50), bottom, yC, `${s.complex}`, COLORS.complex);
+
+        // Reaction direction arrows below the graph, away from the axis label
+        drawReactionDirectionKey(left, bottom);
+      }
+    }
+
+    function updateText() {
+      const s = getState();
+      document.getElementById('reactantsValue').textContent = s.reactants;
+      document.getElementById('productsValue').textContent = s.products;
+      document.getElementById('activationValue').textContent = s.forwardEa;
+
+      document.getElementById('sumReactants').textContent = `${s.reactants} kJ mol⁻¹`;
+      document.getElementById('sumProducts').textContent = `${s.products} kJ mol⁻¹`;
+      document.getElementById('sumComplex').textContent = `${s.complex} kJ mol⁻¹`;
+      document.getElementById('sumForwardEa').textContent = `${s.forwardEa} kJ mol⁻¹`;
+      document.getElementById('sumReverseEa').textContent = `${s.reverseEa} kJ mol⁻¹`;
+      document.getElementById('sumDeltaH').textContent = `${s.deltaH > 0 ? '+' : ''}${s.deltaH} kJ mol⁻¹; ${s.type}`;
+      document.getElementById('keyForwardEa').textContent = s.forwardEa;
+      document.getElementById('keyReverseEa').textContent = s.reverseEa;
+      document.getElementById('keyDeltaH').textContent = `${s.deltaH > 0 ? '+' : ''}${s.deltaH}`;
+      document.getElementById('keyComplex').textContent = s.complex;
+    }
+
+    function updateAll() {
+      clampActivationIfNeeded();
+      updateText();
+      drawGraph();
+      if (hasChecked) checkAnswers(false);
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      hasChecked = false;
+      studyModeBtn.classList.toggle('active', mode === 'study');
+      quizModeBtn.classList.toggle('active', mode === 'quiz');
+      studyPanel.classList.toggle('hidden', mode !== 'study');
+      quizPanel.classList.toggle('hidden', mode !== 'quiz');
+      document.getElementById('studyKey').classList.toggle('hidden', mode !== 'study');
+      clearAnswers();
+      drawGraph();
+    }
+
+    function randomMultipleOf20(min, max) {
+      const start = Math.ceil(min / 20) * 20;
+      const end = Math.floor(max / 20) * 20;
+      const steps = Math.floor((end - start) / 20) + 1;
+      return start + Math.floor(Math.random() * steps) * 20;
+    }
+
+    function randomize() {
+      const reactants = randomMultipleOf20(20, 140);
+      let products = randomMultipleOf20(20, 180);
+      while (products === reactants) products = randomMultipleOf20(20, 180);
+
+      const minEa = Math.max(20, products - reactants + 20);
+      const maxEa = Math.min(180, 340 - reactants);
+      const forwardEa = randomMultipleOf20(minEa, maxEa);
+
+      reactantsSlider.value = reactants;
+      productsSlider.value = products;
+      activationSlider.value = forwardEa;
+      clearAnswers();
+      updateAll();
+    }
+
+    function reset() {
+      reactantsSlider.value = 40;
+      productsSlider.value = 100;
+      activationSlider.value = 80;
+      clearAnswers();
+      updateAll();
+    }
+
+    function mark(inputId, feedbackId, correctValue, tolerance = 0) {
+      const input = document.getElementById(inputId);
+      const fb = document.getElementById(feedbackId);
+      const value = Number(input.value);
+      const isBlank = input.value.trim() === '';
+      const correct = !isBlank && Math.abs(value - correctValue) <= tolerance;
+      fb.className = 'feedback ' + (correct ? 'correct' : 'incorrect');
+      fb.textContent = correct ? 'Correct' : 'Incorrect';
+      return correct;
+    }
+
+    function checkAnswers(showScore = true) {
+      const s = getState();
+      hasChecked = true;
+      let score = 0;
+      const total = 8;
+
+      if (mark('qReactants', 'fbReactants', s.reactants)) score++;
+      if (mark('qProducts', 'fbProducts', s.products)) score++;
+      if (mark('qReverseReactants', 'fbReverseReactants', s.products)) score++;
+      if (mark('qReverseProducts', 'fbReverseProducts', s.reactants)) score++;
+      if (mark('qForwardEa', 'fbForwardEa', s.forwardEa)) score++;
+      if (mark('qReverseEa', 'fbReverseEa', s.reverseEa)) score++;
+      if (mark('qDeltaH', 'fbDeltaH', s.deltaH)) score++;
+
+      const typeInput = document.getElementById('qType');
+      const fbType = document.getElementById('fbType');
+      const typeCorrect = typeInput.value === s.type;
+      fbType.className = 'feedback ' + (typeCorrect ? 'correct' : 'incorrect');
+      fbType.textContent = typeCorrect ? 'Correct' : 'Incorrect';
+      if (typeCorrect) score++;
+
+      if (showScore) {
+        alert(`Score: ${score}/${total}`);
+      }
+    }
+
+    function clearAnswers() {
+      hasChecked = false;
+      const ids = ['qReactants','qProducts','qReverseReactants','qReverseProducts','qForwardEa','qReverseEa','qDeltaH'];
+      ids.forEach(id => document.getElementById(id).value = '');
+      document.getElementById('qType').value = '';
+      const fbIds = ['fbReactants','fbProducts','fbReverseReactants','fbReverseProducts','fbForwardEa','fbReverseEa','fbDeltaH','fbType'];
+      fbIds.forEach(id => {
+        const el = document.getElementById(id);
+        el.textContent = '';
+        el.className = 'feedback';
+      });
+    }
+
+    function exportPNG() {
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = 1200;
+      exportCanvas.height = mode === 'study' ? 900 : 1120;
+      const ectx = exportCanvas.getContext('2d');
+
+      ectx.fillStyle = '#ffffff';
+      ectx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+      ectx.fillStyle = '#111827';
+      ectx.font = 'bold 30px Arial';
+      ectx.fillText('Energy Profile Modeler', 40, 48);
+      ectx.font = '16px Arial';
+      ectx.fillStyle = '#4b5563';
+      ectx.fillText(`Mode: ${mode === 'study' ? 'Study mode' : 'Quiz mode'}    Date: ${new Date().toLocaleString()}`, 40, 76);
+
+      ectx.drawImage(canvas, 40, 100, 1120, 582);
+
+      const s = getState();
+      let y = 720;
+      ectx.fillStyle = '#111827';
+      ectx.font = 'bold 22px Arial';
+      ectx.fillText(mode === 'study' ? 'Values' : 'Checked Answers', 40, y);
+      y += 34;
+      ectx.font = '18px Arial';
+
+      if (mode === 'study') {
+        const lines = [
+          `Forward reactants PE: ${s.reactants} kJ mol⁻¹`,
+          `Forward products PE: ${s.products} kJ mol⁻¹`,
+          `Reverse reactants PE: ${s.products} kJ mol⁻¹`,
+          `Reverse products PE: ${s.reactants} kJ mol⁻¹`,
+          `Activated complex PE: ${s.complex} kJ mol⁻¹`,
+          `Forward activation energy: ${s.forwardEa} kJ mol⁻¹`,
+          `Reverse activation energy: ${s.reverseEa} kJ mol⁻¹`,
+          `Enthalpy change, ΔH: ${s.deltaH > 0 ? '+' : ''}${s.deltaH} kJ mol⁻¹`,
+          `Reaction type: ${s.type}`
+        ];
+        lines.forEach(line => { ectx.fillText(line, 55, y); y += 28; });
+      } else {
+        if (!hasChecked) {
+          ectx.fillStyle = '#b45309';
+          ectx.fillText('Answers have not been checked yet.', 55, y);
+        } else {
+          const answerRows = [
+            ['Forward reactants PE', document.getElementById('qReactants').value, s.reactants],
+            ['Forward products PE', document.getElementById('qProducts').value, s.products],
+            ['Reverse reactants PE', document.getElementById('qReverseReactants').value, s.products],
+            ['Reverse products PE', document.getElementById('qReverseProducts').value, s.reactants],
+            ['Forward activation energy', document.getElementById('qForwardEa').value, s.forwardEa],
+            ['Reverse activation energy', document.getElementById('qReverseEa').value, s.reverseEa],
+            ['ΔH', document.getElementById('qDeltaH').value, s.deltaH],
+            ['Reaction type', document.getElementById('qType').value, s.type]
+          ];
+
+          answerRows.forEach(row => {
+            const isCorrect = String(row[1]).toLowerCase() === String(row[2]).toLowerCase();
+            ectx.fillStyle = isCorrect ? '#15803d' : '#b91c1c';
+            ectx.fillText(`${isCorrect ? '✓' : '✗'} ${row[0]}: student answer = ${row[1] || '(blank)'}; correct answer = ${row[2]}`, 55, y);
+            y += 30;
+          });
+        }
+      }
+
+      const link = document.createElement('a');
+      link.download = 'energy-profile-answers.png';
+      link.href = exportCanvas.toDataURL('image/png');
+      link.click();
+    }
+
+    [reactantsSlider, productsSlider, activationSlider].forEach(slider => {
+      slider.addEventListener('input', updateAll);
+    });
+
+    studyModeBtn.addEventListener('click', () => setMode('study'));
+    quizModeBtn.addEventListener('click', () => setMode('quiz'));
+    randomizeBtn.addEventListener('click', randomize);
+    resetBtn.addEventListener('click', reset);
+    checkBtn.addEventListener('click', () => checkAnswers(true));
+    clearBtn.addEventListener('click', clearAnswers);
+    exportBtn.addEventListener('click', exportPNG);
+    showForwardLabels.addEventListener('change', drawGraph);
+    showReverseLabels.addEventListener('change', drawGraph);
+
+    updateAll();
+  </script>
+</body>
+</html>
